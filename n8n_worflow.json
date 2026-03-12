@@ -1,0 +1,580 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "generate-script",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "name": "Webhook: generate-script",
+      "type": "n8n-nodes-base.webhook",
+      "position": [
+        -1376,
+        224
+      ],
+      "webhookId": "generate-script",
+      "notesInFlow": true,
+      "id": "d26dc5b4-3573-47b9-b4bd-5cffaf908887",
+      "typeVersion": 2.1,
+      "notes": "Listens for the URL from Stage 1"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.body.url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+            }
+          ]
+        },
+        "options": {
+          "redirect": {
+            "redirect": {}
+          }
+        }
+      },
+      "name": "Scrape URL",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        -928,
+        416
+      ],
+      "id": "7aa8d3c9-8c5f-40b3-aa44-9a3982620ae1",
+      "typeVersion": 4.4
+    },
+    {
+      "parameters": {
+        "extractionValues": {
+          "values": [
+            {
+              "key": "text",
+              "cssSelector": "p",
+              "returnArray": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Extract Paragraphs",
+      "type": "n8n-nodes-base.htmlExtract",
+      "position": [
+        -704,
+        416
+      ],
+      "id": "03d1acfa-0472-4daf-b959-44b2d620a220",
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=YOUR_API_KEY",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "contents",
+              "value": "={{ [ { \"parts\": [ { \"text\": \"Write a 30-second exciting YouTube Shorts script based on this text. Don't include formatting, scene directions, or speaker names, just the raw spoken words:\\n\\n\" + ($json.transcript || $json.content || $json.text || $json.data || \"\").toString().substring(0, 5000) } ] } ] }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Gemini AI Drafter",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        -480,
+        224
+      ],
+      "notesInFlow": true,
+      "id": "6e9986cc-974b-4652-928d-b5ab5a1614c2",
+      "typeVersion": 4.4,
+      "notes": "Rewrites scraped text into a script"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ {\"script\": $json.candidates[0].content.parts[0].text} }}",
+        "options": {}
+      },
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "position": [
+        -256,
+        224
+      ],
+      "notesInFlow": true,
+      "id": "062e42f3-b654-42c4-b741-4b1aa55805ae",
+      "typeVersion": 1.5,
+      "notes": "Sends script back to website"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "generate-audio",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "name": "Webhook: generate-audio",
+      "type": "n8n-nodes-base.webhook",
+      "position": [
+        -1376,
+        640
+      ],
+      "notesInFlow": true,
+      "id": "517ad12d-bd50-4024-87e6-b796b037ff54",
+      "typeVersion": 2.1,
+      "webhookId": "3564ee79-9279-4e93-829a-cdc7432b21a7",
+      "notes": "Listens for Step 2 Approval"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.elevenlabs.io/v1/text-to-speech/pNInz6obpgDQGcFmaJgB",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "xi-api-key",
+              "value": "YOUR_API_KEY"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "text",
+              "value": "=={{ $json.body.script }}"
+            },
+            {
+              "name": "model_id",
+              "value": "eleven_multilingual_v2"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "name": "ElevenLabs Generate",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        -1152,
+        640
+      ],
+      "notesInFlow": true,
+      "id": "83053668-14d1-4b80-b9f0-56a1d2602a4b",
+      "typeVersion": 4.4,
+      "notes": "Generates MP3"
+    },
+    {
+      "parameters": {
+        "jsCode": "try {\n  // Try to grab the MP3 file\n  const binaryData = await this.helpers.getBinaryDataBuffer(0, 'data');\n  const base64Audio = binaryData.toString('base64');\n  return [{ json: { audio_url: 'data:audio/mpeg;base64,' + base64Audio } }];\n} catch (error) {\n  // If ElevenLabs failed and there is no MP3, don't crash!\n  console.log(\"Audio missing!\");\n  return [{ json: { audio_url: 'dummy.mp3' } }];\n}"
+      },
+      "name": "Convert MP3 to Player format",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        -928,
+        640
+      ],
+      "notesInFlow": true,
+      "id": "c41f7093-242f-4051-a6de-9612032040e9",
+      "typeVersion": 2,
+      "notes": "Makes the audio playable on website"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "name": "Respond to Webhook 2",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "position": [
+        -704,
+        640
+      ],
+      "id": "45e73670-8a7d-4bad-be57-e8e1ede4631e",
+      "typeVersion": 1.5
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "generate-video",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "name": "Webhook: generate-video",
+      "type": "n8n-nodes-base.webhook",
+      "position": [
+        -1376,
+        1072
+      ],
+      "notesInFlow": true,
+      "id": "4fdac2f4-de5b-47f2-aba5-c8d126ccd427",
+      "typeVersion": 2.1,
+      "webhookId": "d6f0067b-6989-476a-ae1a-1329b246ea1a",
+      "notes": "Listens for Video Approval"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "b1c39119-0129-41fc-a21e-43fe2c1ea7d0",
+                    "leftValue": "={{ $json.body.url }}",
+                    "rightValue": "youtube",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "YouTube"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "5ca3e00e-154a-4bbd-a5ac-0410db7533da",
+                    "leftValue": "={{ $json.body.url }}",
+                    "rightValue": "instagram",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Instagram"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "name": "URL Router",
+      "type": "n8n-nodes-base.switch",
+      "position": [
+        -1152,
+        208
+      ],
+      "notesInFlow": true,
+      "id": "985b8f2e-67bd-4e0c-b157-aee1ea9b4d92",
+      "typeVersion": 3.4,
+      "notes": "Detects platform automatically"
+    },
+    {
+      "parameters": {
+        "url": "https://api.supadata.ai/v1/transcript",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "url",
+              "value": "={{ $node[\"Webhook: generate-script\"].json[\"body\"][\"url\"] }}"
+            },
+            {
+              "name": "text",
+              "value": "true"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "YOUR_API_KEY"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "YouTube API",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        -704,
+        32
+      ],
+      "id": "2ad4dd79-7800-49d1-8064-1e27f4a71118",
+      "typeVersion": 4.4
+    },
+    {
+      "parameters": {
+        "url": "https://api.supadata.ai/v1/transcript",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "url",
+              "value": "={{ $node[\"Webhook: generate-script\"].json[\"body\"][\"url\"] }}"
+            },
+            {
+              "name": "text",
+              "value": "true"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "YOUR_API_KEY"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Instagram API",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        -704,
+        224
+      ],
+      "id": "47019514-5028-4f53-b934-08425d67b670",
+      "typeVersion": 4.4
+    },
+    {
+      "parameters": {
+        "path": "video-status",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "name": "Webhook: video-status",
+      "type": "n8n-nodes-base.webhook",
+      "position": [
+        -1424,
+        1280
+      ],
+      "typeVersion": 2.1,
+      "id": "2bf714ce-4ee6-4acf-9762-45d0dc7ba37b",
+      "notesInFlow": true,
+      "webhookId": "604cc746-48e0-4ef4-af39-a13182dc8f8c",
+      "notes": "Listens for Polling Requests"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"id\": \"demo_video_123\", \"status\": \"processing\" } }}",
+        "options": {}
+      },
+      "name": "Respond with Mock ID",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "position": [
+        -1152,
+        1072
+      ],
+      "typeVersion": 1.5,
+      "id": "178e90d5-96bb-4b17-a800-5e46ddeb045d"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"videoUrl\": \"https://video.spdwivedi.me/demos/presentation_video.mp4\", \"status\": \"completed\" } }}",
+        "options": {}
+      },
+      "name": "Respond with Mock Video",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "position": [
+        -1200,
+        1280
+      ],
+      "typeVersion": 1.5,
+      "id": "fc87fc2a-6385-4a81-ab3b-bc237dff0038"
+    }
+  ],
+  "connections": {
+    "Webhook: generate-script": {
+      "main": [
+        [
+          {
+            "node": "URL Router",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scrape URL": {
+      "main": [
+        [
+          {
+            "node": "Extract Paragraphs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Paragraphs": {
+      "main": [
+        [
+          {
+            "node": "Gemini AI Drafter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini AI Drafter": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook: generate-audio": {
+      "main": [
+        [
+          {
+            "node": "ElevenLabs Generate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ElevenLabs Generate": {
+      "main": [
+        [
+          {
+            "node": "Convert MP3 to Player format",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert MP3 to Player format": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook 2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook: generate-video": {
+      "main": [
+        [
+          {
+            "node": "Respond with Mock ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "URL Router": {
+      "main": [
+        [
+          {
+            "node": "YouTube API",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Instagram API",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Scrape URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "YouTube API": {
+      "main": [
+        [
+          {
+            "node": "Gemini AI Drafter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Instagram API": {
+      "main": [
+        [
+          {
+            "node": "Gemini AI Drafter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook: video-status": {
+      "main": [
+        [
+          {
+            "node": "Respond with Mock Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "instanceId": "8ee3e533933871b83bacbfe52a9bfe152a65709dcfe3f67940a056371d919a8b"
+  }
+}

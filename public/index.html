@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Video Pipeline | Surya Prakash Dwivedi</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="progress-bar"></div>
+
+<div id="info-modal" class="modal hidden">
+        <div class="modal-content">
+            <span class="close-btn" onclick="toggleModal()">&times;</span>
+            <h2>AI Video Pipeline Architect</h2>
+            <p><strong>Developer:</strong> Surya Prakash Dwivedi</p>
+            <p><strong>Stack:</strong> n8n, Node.js, DigitalOcean, Gemini 3 Flash, HeyGen/D-ID</p>
+            <p><strong>Portfolio:</strong> <a href="https://spdwivedi.me" target="_blank">spdwivedi.me</a></p>
+            <p><strong>Contact:</strong> <a href="mailto:mail@spdwivedi.me">mail@spdwivedi.me</a></p>
+        </div>
+    </div>
+
+    <div id="free-tools-modal" class="modal hidden">
+        <div class="modal-content">
+            <span class="close-btn" onclick="toggleFreeToolsModal()">&times;</span>
+            <h2>Free AI Video Generators</h2>
+            <p style="margin-bottom: 15px;">Have your generated script or audio? Paste them into these free/freemium tools to generate a video manually:</p>
+            <ul style="line-height: 1.8;">
+                <li><a href="https://klingai.com/" target="_blank" style="color: #3b82f6;">Kling AI</a> - Great for cinematic and realistic generation.</li>
+                <li><a href="https://www.synthesia.io/" target="_blank" style="color: #3b82f6;">Synthesia</a> - Top-tier professional business avatars.</li>
+                <li><a href="https://app.heygen.com/" target="_blank" style="color: #3b82f6;">HeyGen</a> - Industry leading lip-sync and voice cloning.</li>
+                <li><a href="https://studio.d-id.com/" target="_blank" style="color: #3b82f6;">D-ID</a> - Excellent for animating static portrait images.</li>
+                <li><a href="https://huggingface.co/spaces/vinthony/SadTalker" target="_blank" style="color: #3b82f6;">SadTalker</a> - 100% Free Open-Source HuggingFace space.</li>
+            </ul>
+        </div>
+    </div>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h3>Pipeline Status</h3>
+            </div>
+            
+            <ul class="status-list">
+                <li id="step-link" class="step">1. Link Extraction</li>
+                <li id="step-script" class="step">2. AI Script Generation</li>
+                <li id="step-audio" class="step">3. Audio Synthesis</li>
+                <li id="step-video" class="step">4. Video Rendering</li>
+            </ul>
+
+            <div class="demo-section">
+                <h4 class="demo-heading">Demo Vault</h4>
+                <button onclick="loadDemoData('youtube')" class="demo-btn">Demo 1: YouTube Shorts</button>
+                <button onclick="loadDemoData('instagram')" class="demo-btn">Demo 2: Instagram Reel</button>
+                <button onclick="loadDemoData('wikipedia')" class="demo-btn">Demo 3: Wikipedia Article</button>
+                <button onclick="loadDemoData('old-project')" class="demo-btn">Demo 4: Presentation AI</button>
+            </div>
+            
+            <button onclick="toggleFreeToolsModal()" class="info-btn mt-auto" style="margin-bottom: 10px; background: #10b981; border-color: #10b981;">🚀 Free Avatar Tools</button>
+            <button onclick="toggleModal()" class="info-btn">About Project</button>
+        </aside>
+
+        <main class="main-content">
+            <header>
+                <h1>AI Avatar YouTube Automation</h1>
+            </header>
+
+            <section class="input-section fade-in">
+                <div class="form-group">
+                    <label>Video URL (YouTube/Instagram):</label>
+                    <input type="text" id="url-input" placeholder="https://www.youtube.com/watch?v=S131Lt08si0">
+                </div>
+                
+                <div class="form-group row">
+                    <div class="half-width">
+                        <label>Video Generator Engine:</label>
+                        <select id="provider-select" onchange="updateAvatarOptions()">
+                            <option value="heygen">HeyGen API</option>
+                            <option value="did">D-ID API</option>
+                        </select>
+                        <small style="color: #f87171; display: block; margin-top: 5px; font-size: 0.75em;">
+                            ⚠️ Warning: This will consume API credits.
+                        </small>
+                    </div>
+                    <div class="half-width">
+                        <label>API Key (Optional):</label>
+                        <input type="password" id="api-key-input" placeholder="Enter your key to render">
+                    </div>
+                </div>
+
+                <div class="form-group" id="avatar-selection-group">
+                    <label>Select Avatar Model:</label>
+                    <select id="avatar-select">
+                        </select>
+                </div>
+                
+                <button onclick="startPipeline()" id="start-btn">Start Pipeline</button>
+            </section>
+
+            <section id="results-section" class="hidden fade-in">
+                <h3>Generated Script:</h3>
+                <textarea id="script-output" rows="6"></textarea>
+                
+                <h3>Synthesized Audio:</h3>
+                <div class="audio-container" style="display: flex; align-items: center; gap: 15px; margin-bottom: 20px;">
+                    <audio id="audio-output" controls></audio>
+                    <button onclick="regenerateAudio()" id="regenerate-audio-btn" class="secondary-btn">Synthesise again with edited script</button>
+                </div>
+                
+                <div class="video-container">
+                    <button onclick="generateVideo()" id="render-video-btn">Render Avatar Video</button>
+                    
+                    <div id="video-output-wrapper" class="hidden">
+                        <h3>Final Video:</h3>
+                        <p style="color: #fbbf24; font-size: 0.85em; margin-bottom: 10px;">
+                            💡 <strong>Note:</strong> Download your video now. Temporary files are deleted in 24 hours.
+                        </p>
+                        <video id="video-output" controls width="100%"></video>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+    <script src="script.js"></script>
+</body>
+</html>
